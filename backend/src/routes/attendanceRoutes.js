@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import { markAttendance, listAttendance, attendanceHistory } from '../controllers/attendanceController.js';
+import { authenticate, authorize } from '../middleware/auth.js';
+import { asyncHandler } from '../middleware/asyncHandler.js';
+const router = Router();
+router.use(authenticate);
+router.get('/', authorize('admin', 'trainer'), asyncHandler(listAttendance));
+router.post('/', authorize('admin', 'trainer'), asyncHandler(markAttendance));
+router.post('/mine', authorize('member'), asyncHandler(markAttendance));
+router.get('/mine', authorize('member'), asyncHandler(attendanceHistory));
+router.get('/member/:memberId', authorize('admin', 'trainer'), asyncHandler(attendanceHistory));
+export default router;

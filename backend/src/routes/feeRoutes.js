@@ -1,0 +1,13 @@
+import { Router } from 'express';
+import { confirmCheckout, createCheckout, createFee, deleteFee, listFees, recordReminder } from '../controllers/feeController.js';
+import { authenticate, authorize } from '../middleware/auth.js';
+import { asyncHandler } from '../middleware/asyncHandler.js';
+const router = Router();
+router.use(authenticate);
+router.get('/', asyncHandler(listFees));
+router.post('/', authorize('admin', 'trainer'), asyncHandler(createFee));
+router.delete('/:id', authorize('admin'), asyncHandler(deleteFee));
+router.post('/:id/reminder', authorize('admin', 'trainer'), asyncHandler(recordReminder));
+router.post('/:id/checkout', authorize('member'), asyncHandler(createCheckout));
+router.get('/checkout/confirm', authorize('member'), asyncHandler(confirmCheckout));
+export default router;

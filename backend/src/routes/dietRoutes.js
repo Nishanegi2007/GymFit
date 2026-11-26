@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import { assignDiet, createFood, deleteFood, listDiets, listFoods, updateDietChecks, updateDietSheet } from '../controllers/dietController.js';
+import { authenticate, authorize } from '../middleware/auth.js';
+import { asyncHandler } from '../middleware/asyncHandler.js';
+const router = Router();
+router.use(authenticate);
+router.get('/sheets', asyncHandler(listDiets));
+router.post('/sheets', authorize('admin', 'trainer'), asyncHandler(assignDiet));
+router.patch('/sheets/:id', authorize('admin', 'trainer'), asyncHandler(updateDietSheet));
+router.patch('/sheets/:id/checks', asyncHandler(updateDietChecks));
+router.get('/foods', asyncHandler(listFoods));
+router.post('/foods', authorize('admin', 'trainer'), asyncHandler(createFood));
+router.delete('/foods/:id', authorize('admin', 'trainer'), asyncHandler(deleteFood));
+export default router;

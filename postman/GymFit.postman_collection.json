@@ -1,0 +1,91 @@
+{
+  "info": {
+    "_postman_id": "7ed03f13-c5cf-485f-86ee-177b7cd1fe15",
+    "name": "GymFit API",
+    "description": "GymFit REST API: authentication, member workflows, trainer routines, admin plan management, and reports.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "planId", "value": "" },
+    { "key": "memberId", "value": "" },
+    { "key": "planName", "value": "Starter" },
+    { "key": "feeId", "value": "" },
+    { "key": "exerciseId", "value": "" },
+    { "key": "foodId", "value": "" },
+    { "key": "trainerId", "value": "" }
+  ],
+  "item": [
+    { "name": "Health", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+    {
+      "name": "Authentication",
+      "item": [
+        { "name": "Register member or trainer", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Alex Member\",\n  \"email\": \"alex@example.com\",\n  \"password\": \"GymFitPass123\",\n  \"role\": \"member\"\n}" }, "url": "{{baseUrl}}/auth/register" }, "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 201) {", "  const data = pm.response.json();", "  pm.collectionVariables.set('token', data.accessToken);", "  pm.collectionVariables.set('refreshToken', data.refreshToken);", "  pm.collectionVariables.set('memberId', data.user.id);", "}"] } }] },
+        { "name": "Login", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"alex@example.com\",\n  \"password\": \"GymFitPass123\",\n  \"role\": \"member\"\n}" }, "url": "{{baseUrl}}/auth/login" }, "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 200) {", "  const data = pm.response.json();", "  pm.collectionVariables.set('token', data.accessToken);", "  pm.collectionVariables.set('refreshToken', data.refreshToken);", "  pm.collectionVariables.set('memberId', data.user.id);", "}"] } }] },
+        { "name": "Refresh tokens", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" }, "url": "{{baseUrl}}/auth/refresh" }, "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 200) {", "  const data = pm.response.json();", "  pm.collectionVariables.set('token', data.accessToken);", "  pm.collectionVariables.set('refreshToken', data.refreshToken);", "}"] } }] },
+        { "name": "Current user (protected)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/auth/me" } },
+        { "name": "Logout", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/auth/logout" } }
+      ]
+    },
+    {
+      "name": "Plans (admin create/update/delete)",
+      "item": [
+        { "name": "List active plans", "request": { "method": "GET", "url": "{{baseUrl}}/plans" } },
+        { "name": "Create plan (admin)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"{{planName}}\",\n  \"description\": \"Gym access and workout tracking\",\n  \"price\": 49,\n  \"durationDays\": 30\n}" }, "url": "{{baseUrl}}/plans" }, "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 201) pm.collectionVariables.set('planId', pm.response.json()._id);"] } }] },
+        { "name": "Update plan (admin)", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"price\": 59\n}" }, "url": "{{baseUrl}}/plans/{{planId}}" } },
+        { "name": "Delete plan (admin)", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/plans/{{planId}}" } }
+      ]
+    },
+    {
+      "name": "Member workflows",
+      "item": [
+        { "name": "Subscribe to plan", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"planId\": \"{{planId}}\"\n}" }, "url": "{{baseUrl}}/subscriptions" } },
+        { "name": "List my subscriptions", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/subscriptions" } },
+        { "name": "Log a workout and measurements", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"activity\": \"Strength training\",\n  \"durationMinutes\": 45,\n  \"weightKg\": 72.4,\n  \"bodyMeasurements\": { \"chestCm\": 98, \"waistCm\": 82, \"hipsCm\": 96 },\n  \"notes\": \"Upper body day\"\n}" }, "url": "{{baseUrl}}/workouts" } },
+        { "name": "List workouts", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/workouts" } },
+        { "name": "My progress report", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/reports/progress/{{memberId}}" } }
+      ]
+    },
+    {
+      "name": "Trainer workflows",
+      "item": [
+        { "name": "Assign routine (trainer/admin)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"title\": \"Upper body A\",\n  \"exercises\": [\n    { \"name\": \"Bench press\", \"sets\": 3, \"reps\": 10 },\n    { \"name\": \"Row\", \"sets\": 3, \"reps\": 12 }\n  ]\n}" }, "url": "{{baseUrl}}/routines" } },
+        { "name": "List routines", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/routines" } }
+      ]
+    },
+    {
+      "name": "Admin reports",
+      "item": [
+        { "name": "Expiring memberships (next 30 days)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/subscriptions/expiring?days=30" } },
+        { "name": "Revenue by plan", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/reports/revenue-by-plan" } }
+      ]
+    },
+    {
+      "name": "Dashboard and member services",
+      "item": [
+        { "name": "Role dashboard summary", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/dashboard/summary" } },
+        { "name": "List members (staff)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/users/members?page=1&limit=20" } },
+        { "name": "My profile", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/users/me" } },
+        { "name": "Mark attendance (member)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}" }, "url": "{{baseUrl}}/attendance/mine" } },
+        { "name": "Attendance history (member)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/attendance/mine" } },
+        { "name": "Exercise library", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/exercises" } },
+        { "name": "My assigned exercises", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/exercises/assignments" } },
+        { "name": "Diet foods", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/diets/foods" } },
+        { "name": "My diet sheets", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/diets/sheets" } },
+        { "name": "My fees", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/fees" } },
+        { "name": "My notifications", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/notifications" } },
+        { "name": "Create member or trainer (admin, trainer can create members)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Jordan Member\",\n  \"email\": \"jordan@example.com\",\n  \"password\": \"GymFitPass123\",\n  \"role\": \"member\",\n  \"age\": 25,\n  \"weightKg\": 72,\n  \"heightCm\": 178,\n  \"goal\": \"Build strength\",\n  \"level\": \"beginner\"\n}" }, "url": "{{baseUrl}}/users" } },
+        { "name": "Assign trainer to member (admin)", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"trainerId\": \"{{trainerId}}\"\n}" }, "url": "{{baseUrl}}/users/{{memberId}}/trainer" } },
+        { "name": "Record member attendance (staff)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\"\n}" }, "url": "{{baseUrl}}/attendance" } },
+        { "name": "Add exercise (admin/trainer)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Goblet squat\",\n  \"description\": \"Controlled squat with a dumbbell\"\n}" }, "url": "{{baseUrl}}/exercises" } },
+        { "name": "Assign exercise (admin/trainer)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"exercises\": [{ \"exercise\": \"{{exerciseId}}\", \"timePeriodDays\": 30, \"sets\": 3, \"steps\": 10, \"weightKg\": 12, \"restSeconds\": 60 }]\n}" }, "url": "{{baseUrl}}/exercises/assignments" } },
+        { "name": "Add diet food (admin/trainer)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Greek yogurt\",\n  \"calories\": 140,\n  \"proteinGrams\": 18\n}" }, "url": "{{baseUrl}}/diets/foods" } },
+        { "name": "Assign diet sheet (admin/trainer)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"title\": \"Strength meal plan\",\n  \"timePeriodDays\": 30,\n  \"meals\": [{ \"label\": \"Breakfast\", \"foods\": [{ \"food\": \"{{foodId}}\" }] }]\n}" }, "url": "{{baseUrl}}/diets/sheets" } },
+        { "name": "Create member fee (admin/trainer)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"description\": \"Monthly gym fee\",\n  \"amount\": 49,\n  \"dueDate\": \"2026-12-01\"\n}" }, "url": "{{baseUrl}}/fees" } },
+        { "name": "Send in-app fee reminder (admin/trainer)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/fees/{{feeId}}/reminder" } }
+      ]
+    }
+  ]
+}

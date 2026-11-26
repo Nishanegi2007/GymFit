@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import { createPlan, deletePlan, listPlans, updatePlan } from '../controllers/planController.js';
+import { authenticate, authorize } from '../middleware/auth.js';
+import { asyncHandler } from '../middleware/asyncHandler.js';
+const router = Router();
+router.get('/', asyncHandler(listPlans));
+router.post('/', authenticate, authorize('admin'), asyncHandler(createPlan));
+router.patch('/:id', authenticate, authorize('admin'), asyncHandler(updatePlan));
+router.delete('/:id', authenticate, authorize('admin'), asyncHandler(deletePlan));
+export default router;

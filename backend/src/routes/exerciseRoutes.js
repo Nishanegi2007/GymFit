@@ -1,0 +1,13 @@
+import { Router } from 'express';
+import { assignExercise, createExercise, deleteExercise, listExerciseAssignments, listExercises, updateExerciseAssignment } from '../controllers/exerciseController.js';
+import { authenticate, authorize } from '../middleware/auth.js';
+import { asyncHandler } from '../middleware/asyncHandler.js';
+const router = Router();
+router.use(authenticate);
+router.get('/assignments', asyncHandler(listExerciseAssignments));
+router.post('/assignments', authorize('admin', 'trainer'), asyncHandler(assignExercise));
+router.patch('/assignments/:id', authorize('admin', 'trainer'), asyncHandler(updateExerciseAssignment));
+router.get('/', asyncHandler(listExercises));
+router.post('/', authorize('admin', 'trainer'), asyncHandler(createExercise));
+router.delete('/:id', authorize('admin', 'trainer'), asyncHandler(deleteExercise));
+export default router;
