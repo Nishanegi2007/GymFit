@@ -1,10 +1,11 @@
 import { Router } from 'express';
-import { expiringMemberships, listSubscriptions, subscribe } from '../controllers/subscriptionController.js';
+import { cancelSubscription, expiringMemberships, listSubscriptions, subscribe } from '../controllers/subscriptionController.js';
 import { authenticate, authorize } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 const router = Router();
 router.use(authenticate);
 router.get('/', asyncHandler(listSubscriptions));
 router.post('/', authorize('member'), asyncHandler(subscribe));
+router.delete('/:id', authorize('member'), asyncHandler(cancelSubscription));
 router.get('/expiring', authorize('admin'), asyncHandler(expiringMemberships));
 export default router;

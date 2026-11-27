@@ -22,6 +22,20 @@ export async function subscribe(req, res) {
   }
 }
 
+export async function cancelSubscription(req, res) {
+  const subscription = await Subscription.findOne({
+    _id: req.params.id,
+    member: req.auth.sub,
+    status: 'active',
+  });
+  if (!subscription) return res.status(404).json({ message: 'Active subscription not found' });
+
+  subscription.status = 'cancelled';
+  await subscription.save();
+  await subscription.deleteOne();
+  res.json({ message: 'Subscription cancelled and removed' });
+}
+
 export async function listSubscriptions(req, res) {
   const filter = req.auth.role === 'admin' ? {} : { member: req.auth.sub };
   res.json(await Subscription.find(filter).populate('plan member', 'name email role').sort({ createdAt: -1 }));
