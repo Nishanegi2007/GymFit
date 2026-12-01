@@ -85,11 +85,26 @@ function PlanPage(){
 }
 
 function SubscriptionPage(){
- const{data,error,notice,action,token,user}=useData({subscriptions:'/subscriptions',plans:'/plans'});
+ const{session}=useAuth();const user=session.user;
+ const paths={subscriptions:'/subscriptions',...(user.role==='member'?{plans:'/plans'}:{}),...(user.role==='trainer'?{members:'/users/members?limit=100'}:{})};
+ const{data,error,notice,action,token,refresh}=useData(paths);
+ useEffect(()=>{
+  const refreshWhenVisible=()=>{if(document.visibilityState==='visible')refresh();};
+  window.addEventListener('focus',refreshWhenVisible);
+  document.addEventListener('visibilitychange',refreshWhenVisible);
+  return()=>{window.removeEventListener('focus',refreshWhenVisible);document.removeEventListener('visibilitychange',refreshWhenVisible);};
+ },[]);
  const[pendingPlan,setPendingPlan]=useState('');const active=(data.subscriptions||[]).find(s=>s.status==='active');
  const choosePlan=async planId=>{if(pendingPlan)return;setPendingPlan(planId);try{await action(()=>api('/subscriptions',jsonPost(token,'POST',{planId})));}finally{setPendingPlan('');}};
  const cancel=async id=>{if(pendingPlan)return;setPendingPlan(id);try{await action(()=>api(`/subscriptions/${id}`,{token,method:'DELETE'}));}finally{setPendingPlan('');}};
- return <Shell title="Subscriptions"><Notice error={error} notice={notice}/>{user.role==='member'&&<section className="section panel"><h2>Available plans</h2><p className="muted">Choose a plan to activate or upgrade your membership. You can cancel your active membership below.</p><div className="plan-grid">{(data.plans||[]).map(p=>{const current=active?.plan?._id===p._id&&new Date(active.expiryDate)>new Date();return <article className="plan-card" key={p._id}><span className="plan-badge">{p.durationDays} DAYS</span><h3>{p.name}</h3><p className="muted">{p.description}</p><div className="price">${p.price}</div><button className="button primary full" disabled={Boolean(pendingPlan)||current} onClick={()=>choosePlan(p._id)}>{current?'Current plan':pendingPlan===p._id?'Updating…':'Subscribe / upgrade'}</button></article>;})}</div></section>}<section className="section panel"><h2>{user.role==='member'?'My subscriptions':'Member subscriptions'}</h2>{(data.subscriptions||[]).map(s=><div className="fee-row" key={s._id}><div><b>{s.member?.name?`${s.member.name} · `:''}{s.plan?.name}</b><small>{new Date(s.startDate).toLocaleDateString()} – {new Date(s.expiryDate).toLocaleDateString()}</small></div><div className="subscription-actions"><strong>${s.amountPaid} · {s.status}</strong>{user.role==='member'&&s.status==='active'&&<button className="button outline small-button" disabled={Boolean(pendingPlan)} onClick={()=>cancel(s._id)}>{pendingPlan===s._id?'Cancelling…':'Cancel membership'}</button>}</div></div>)}</section></Shell>;
+ const subscriptions=data.subscriptions||[];
+ const memberPlan=member=>{
+  const records=subscriptions.filter(item=>String(item.member?._id||item.member)===String(member._id));
+  return records.find(item=>item.status==='active')||records[0]||null;
+ };
+ return <Shell title="Subscriptions"><Notice error={error} notice={notice}/>{user.role==='member'&&<section className="section panel"><h2>Available plans</h2><p className="muted">Choose a plan to activate or upgrade your membership. You can cancel your active membership below.</p><div className="plan-grid">{(data.plans||[]).map(p=>{const current=active?.plan?._id===p._id&&new Date(active.expiryDate)>new Date();return <article className="plan-card" key={p._id}><span className="plan-badge">{p.durationDays} DAYS</span><h3>{p.name}</h3><p className="muted">{p.description}</p><div className="price">${p.price}</div><button className="button primary full" disabled={Boolean(pendingPlan)||current} onClick={()=>choosePlan(p._id)}>{current?'Current plan':pendingPlan===p._id?'Updating…':'Subscribe / upgrade'}</button></article>;})}</div></section>}
+ {user.role==='trainer'&&<section className="section panel"><div className="section-heading"><div><p className="eyebrow">YOUR ROSTER</p><h2>Assigned members’ plans</h2></div><div className="subscription-roster-actions"><span className="section-note">{(data.members?.users||[]).length} MEMBERS</span><button className="button outline small-button" type="button" onClick={refresh}>Refresh plans</button></div></div>{(data.members?.users||[]).length?<div className="member-plan-grid">{data.members.users.map(member=>{const subscription=memberPlan(member);const isActive=subscription?.status==='active'&&new Date(subscription.expiryDate)>new Date();const status=subscription?(isActive?'Active':subscription.status==='active'?'Expired':subscription.status):'No plan';return <article className="member-plan-card" key={member._id}><div><b>{member.name}</b><small>{member.email}</small></div><div className="member-plan-info"><span>{subscription?.plan?.name||'No subscription plan'}</span><b className={`subscription-status ${isActive?'active':''}`}>{status}</b></div>{subscription&&<small className="member-plan-dates">{new Date(subscription.startDate).toLocaleDateString()} – {new Date(subscription.expiryDate).toLocaleDateString()}</small>}</article>;})}</div>:<p className="muted">No members are assigned to you yet.</p>}</section>}
+ <section className="section panel"><h2>{user.role==='member'?'My subscriptions':user.role==='trainer'?'Subscription history':'Member subscriptions'}</h2>{subscriptions.map(s=><div className="fee-row" key={s._id}><div><b>{s.member?.name?`${s.member.name} · `:''}{s.plan?.name}</b><small>{new Date(s.startDate).toLocaleDateString()} – {new Date(s.expiryDate).toLocaleDateString()}</small></div><div className="subscription-actions"><strong>${s.amountPaid} · {s.status}</strong>{user.role==='member'&&s.status==='active'&&<button className="button outline small-button" disabled={Boolean(pendingPlan)} onClick={()=>cancel(s._id)}>{pendingPlan===s._id?'Cancelling…':'Cancel membership'}</button>}</div></div>)}</section></Shell>;
 }
 
 function RoutinePage(){const{data,error,notice,action,token,user}=useData({routines:'/routines',workouts:'/workouts',members:userIsStaff(useAuth().session.user.role)?'/users/members':'/users/me'});const[form,setForm]=useState({memberId:'',title:'',exercises:'Squat, 3, 10'});const staff=user.role!=='member';const submit=e=>{e.preventDefault();action(()=>{const exercises=form.exercises.split('\n').filter(Boolean).map(line=>{const[name,sets,reps]=line.split(',').map(v=>v.trim());return{name,sets:Number(sets),reps:Number(reps)};});return api('/routines',jsonPost(token,'POST',{memberId:form.memberId,title:form.title,exercises}));});};return <Shell title="Workout routines"><Notice error={error} notice={notice}/>{staff&&<section className="section panel"><h2>Assign a routine to a member</h2><form className="form-grid" onSubmit={submit}><label>Member<select required value={form.memberId} onChange={e=>setForm({...form,memberId:e.target.value})}><option value="">Choose member</option>{(data.members?.users||[]).map(m=><option key={m._id} value={m._id}>{m.name}</option>)}</select></label><label>Routine title<input required value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label><label className="wide">Exercises, one per line: name, sets, reps<textarea required value={form.exercises} onChange={e=>setForm({...form,exercises:e.target.value})}/></label><button className="button primary">Assign routine</button></form></section>}<section className="section panel"><h2>{staff?'Assigned routines':'Routines from your trainer'}</h2>{(data.routines||[]).map(r=><article className="assignment-card" key={r._id}><b>{r.title}{r.member?.name?` · ${r.member.name}`:''}</b><small>Trainer: {r.trainer?.name||'GymFit'} · {new Date(r.createdAt).toLocaleDateString()}</small>{r.exercises.map((e,i)=><div className="report-row" key={i}><span>{e.name}</span><strong>{e.sets} sets · {e.reps} reps {e.notes||''}</strong></div>)}</article>)}</section><section className="section recent"><div className="section-heading"><div><p className="eyebrow">SMALL WINS ADD UP</p><h2>Recent sessions</h2></div></div>{(data.workouts||[]).length?(data.workouts||[]).slice(0,5).map(w=><article className="session-row" key={w._id}><span className="session-mark">✳</span><b>{w.activity}</b>{w.member?.name&&<span>{w.member.name}</span>}<span>{w.durationMinutes} min</span><span>{new Date(w.date).toLocaleDateString()}</span></article>):<p className="muted">Your first session is waiting to be logged.</p>}</section></Shell>;}
@@ -107,7 +122,42 @@ export function AdminDataPanel(){
   <section className="section panel directory-panel"><h2>Members · assign a trainer</h2>{(data.members?.users||[]).map(m=><div className="person-row directory-card" key={m._id}><Link to={`/people/${m._id}`}><b>{m.name}</b></Link><small>{m.email}{m.goal?` · ${m.goal}`:''}</small><select aria-label={`Trainer for ${m.name}`} value={m.trainer?._id||''} onChange={e=>action(()=>api(`/users/${m._id}/trainer`,jsonPost(token,'PATCH',{trainerId:e.target.value})))}><option value="">Assign trainer</option>{(data.trainers?.users||[]).map(t=><option key={t._id} value={t._id}>{t.name}</option>)}</select></div>)}</section>
  </div>;
 }
-export function TrainerDataPanel(){const{data,error}=useData({members:'/users/members?limit=3'});return <section className="section panel"><div className="section-heading"><div><p className="eyebrow">TRAINER WORKSPACE</p><h2>Your members ({data.members?.total??0} / 3)</h2></div></div><Notice error={error}/>{(data.members?.users||[]).map(m=><div className="person-row" key={m._id}><Link to={`/people/${m._id}`}><b>{m.name}</b></Link><small>{m.email}{m.goal?` · ${m.goal}`:''}</small><Link className="button outline small-button" to={`/workouts?memberId=${m._id}`}>Workout report</Link></div>)}</section>;}
+export function TrainerDataPanel(){
+ const{data,error}=useData({members:'/users/members?limit=3',routines:'/routines',workouts:'/workouts'});
+ const members=data.members?.users||[], routines=data.routines||[], workouts=data.workouts||[];
+ return <div className="trainer-dashboard">
+  <section className="section panel trainer-overview">
+   <div className="section-heading"><div><p className="eyebrow">TRAINER WORKSPACE</p><h2>Member overview</h2></div><span className="trainer-capacity">{data.members?.total??0} of 3 members</span></div>
+   <Notice error={error}/>
+   <div className="trainer-stats">
+    <article className="stat-card"><span>ASSIGNED MEMBERS</span><strong>{data.members?.total??0}<small> / 3</small></strong><small>YOUR CURRENT ROSTER</small></article>
+    <article className="stat-card"><span>ASSIGNED ROUTINES</span><strong>{routines.length}</strong><small>ACROSS YOUR MEMBERS</small></article>
+    <article className="stat-card"><span>WORKOUT LOGS</span><strong>{workouts.length}</strong><small>RECENT MEMBER ACTIVITY</small></article>
+   </div>
+  </section>
+  <section className="section panel trainer-roster">
+   <div className="section-heading"><div><p className="eyebrow">YOUR CLIENTS</p><h2>Members ({members.length})</h2></div><Link className="button outline small-button" to="/routines">Manage routines ↗</Link></div>
+   {members.length? <div className="trainer-member-grid">{members.map(member=>{
+    const memberWorkouts=workouts.filter(workout=>String(workout.member?._id||workout.member)===String(member._id));
+    const memberRoutines=routines.filter(routine=>String(routine.member?._id||routine.member)===String(member._id));
+    const latestWorkout=memberWorkouts[0];
+    const bodyDetails=[member.age&&`${member.age} yrs`,member.gender,member.level].filter(Boolean).join(' · ');
+    const measurements=[member.weightKg&&`${member.weightKg} kg`,member.heightCm&&`${member.heightCm} cm`].filter(Boolean).join(' · ');
+    return <article className="trainer-member-card" key={member._id}>
+     <div className="trainer-member-head">{member.profileImage?<img src={member.profileImage} alt=""/>:<div className="avatar">{member.name?.[0]?.toUpperCase()}</div>}<div><Link to={`/people/${member._id}`}><h3>{member.name}</h3></Link><p>{member.email}</p></div></div>
+     <div className="trainer-member-details">
+      {member.goal&&<div><small>GOAL</small><strong>{member.goal}</strong></div>}
+      {bodyDetails&&<div><small>PROFILE</small><strong>{bodyDetails}</strong></div>}
+      {measurements&&<div><small>BODY METRICS</small><strong>{measurements}</strong></div>}
+      <div><small>TRAINING</small><strong>{memberRoutines.length} {memberRoutines.length===1?'routine':'routines'} · {memberWorkouts.length} {memberWorkouts.length===1?'workout':'workouts'}</strong></div>
+      <div><small>LAST WORKOUT</small><strong>{latestWorkout?`${latestWorkout.activity} · ${new Date(latestWorkout.date).toLocaleDateString()}`:'No workouts logged yet'}</strong></div>
+     </div>
+     <Link className="button outline small-button" to={`/workouts?memberId=${member._id}`}>View workout report ↗</Link>
+    </article>;
+   })}</div>:<p className="muted">Your assigned members will appear here.</p>}
+  </section>
+ </div>;
+}
 export function DashboardRoutines(){const{data}=useData({routines:'/routines'});return <section className="section panel"><h2>Routines assigned by your trainer</h2>{(data.routines||[]).map(r=><div className="assignment-card" key={r._id}><b>{r.title}</b><small>Trainer: {r.trainer?.name||'GymFit'}</small>{r.exercises.map((e,i)=><div className="report-row" key={i}><span>{e.name}</span><strong>{e.sets} sets × {e.reps} reps</strong></div>)}</div>)}{!(data.routines||[]).length&&<p className="muted">Your trainer’s routines will appear here.</p>}</section>;}
 
 export function PortalPage({page}) {

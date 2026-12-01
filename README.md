@@ -1,28 +1,86 @@
 # GymFit
 
-GymFit is a role-based gym membership and workout tracker. The API uses Express, Mongoose, bcrypt and JWT; the client uses React, React Router, Context and Fetch.
+GymFit is a role-based gym membership and workout tracker. The backend is an Express and MongoDB API with bcrypt password hashing and JWT authentication. The frontend is a React app built with Vite.
 
-## Setup
+## Screenshots
 
-1. Install Node.js 20+ and MongoDB (local or hosted).
-2. Review `backend/.env` (local development defaults are provided) and set `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `CLIENT_ORIGIN` for your environment. Never commit `.env`.
-3. From the project root run `npm install`, `npm install --prefix backend`, and `npm install --prefix frontend`.
-4. Run `npm run dev` and open `http://localhost:5173`.
+### Landing page
 
-Registration allows users to choose member or trainer. Sign-in includes member, trainer, and admin choices, and the API verifies the selection against the account’s stored role. Admin accounts must be created through a trusted admin process; public registration cannot assign the admin role.
+![GymFit landing page](docs/images/landing.png)
 
-## API
+### Admin workspace
 
-API prefix: `/api`. Routes include `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/plans`, `/subscriptions`, `/routines`, `/workouts`, and `/reports`. Authenticated routes use `Authorization: Bearer <accessToken>`. Admin reports and expiring memberships require the admin role; routine assignment requires trainer or admin.
+| Member and trainer overview | Membership plan management |
+| --- | --- |
+| ![Admin users and trainer assignments](docs/images/admin-users.png) | ![Admin plan management](docs/images/admin-plans.png) |
 
-The Postman collection is `postman/GymFit.postman_collection.json`; set `baseUrl` and `token` variables. It covers registration, login, protected profile, plan CRUD, subscription, routine assignment, workout logging, and reports.
+| Subscription overview | Trainer subscription roster |
+| --- | --- |
+| ![Admin subscriptions](docs/images/admin-subscriptions.png) | ![Trainer subscription roster](docs/images/trainer-subscriptions.png) |
 
-## Dashboard features
+### Trainer workspace
 
-The primary dashboard navigation is Dashboard, Plan, Subscription, Routine, and WorkoutLog for every role. Profile is in the account menu beside the signed-in user. Members can log daily workouts/body measurements, view their trainer's routines, and choose or upgrade a membership. Trainers can manage at most three assigned members, give each member a separate routine, and view that member's workout logs and progress report. Admins can view trainer/member records and member subscriptions, and assign trainers (up to three members per trainer). Profile image upload needs Cloudinary credentials; fee checkout needs Stripe keys. Without those optional credentials, the corresponding APIs return a configuration message.
+![Assigning workout routines](docs/images/trainer-routines.png)
 
-Feature API groups include `/users`, `/dashboard`, `/attendance`, `/exercises`, `/diets`, and `/fees`. Member self-attendance closes at `GYM_ATTENDANCE_DEADLINE` (server local time, default `09:00`).
+### Member workspace
 
-## Main design
+| Dashboard | Memberships |
+| --- | --- |
+| ![Member dashboard](docs/images/member-dashboard.png) | ![Member subscriptions](docs/images/member-subscriptions.png) |
 
-Backend MVC modules live in `backend/src/{models,controllers,routes,middleware,config}`. Mongoose references connect subscriptions to users/plans, routines to trainers/members, and workout logs to members. The member progress and plan revenue reports use aggregation pipelines. Email, active subscription, and workout date indexes support common lookup paths.
+| Assigned routines | Workout logging and history |
+| --- | --- |
+| ![Member routines](docs/images/member-routines.png) | ![Member workout log](docs/images/member-workout-log.png) |
+
+## Requirements
+
+- Node.js 20 or newer and npm
+- MongoDB, running locally or available through a hosted connection string
+
+## Local setup
+
+1. Install the root dependencies and both app packages:
+
+   ```sh
+   npm install
+   npm install --prefix backend
+   npm install --prefix frontend
+   ```
+
+2. Create `backend/.env` from `backend/.env.example` and set a MongoDB URI and unique, long JWT secrets. Keep `.env` out of source control. For a local MongoDB instance, use the example URI supplied in `.env.example`.
+
+3. Start the API and frontend together from the repository root:
+
+   ```sh
+   npm run dev
+   ```
+
+4. Open [http://localhost:5173](http://localhost:5173). The API listens on port 5000 by default. Set `VITE_API_URL` in the frontend environment if the API is hosted at a different URL.
+
+To create a production frontend build, run `npm run build` from the root. To run only one service, use `npm run dev --prefix backend` or `npm run dev --prefix frontend`.
+
+## Accounts and roles
+
+Public registration supports member and trainer accounts. The admin role cannot be selected during public registration. This repository does not include a seeded admin account or a default admin password, so credentials supplied separately are not guaranteed to exist or work.
+
+Create an administrator through a trusted, private provisioning process that stores a bcrypt hash in MongoDB; do not put plaintext passwords in this README, source code, screenshots, or committed environment files. You can also have an existing administrator create member or trainer users from the admin workspace. Sign-in requires selecting the account's actual role.
+
+## Features
+
+- **Members:** view the dashboard and assigned routines, choose or upgrade membership plans, and log workouts and body measurements.
+- **Trainers:** manage assigned members, assign routines, and review member activity and progress.
+- **Admins:** manage plans and users, assign trainers, and review subscriptions and reports.
+- **API:** JSON endpoints under `/api` for authentication, users, plans, subscriptions, routines, workouts, and reports. Protected endpoints use `Authorization: Bearer <accessToken>`.
+
+Profile image upload requires Cloudinary configuration. Fee checkout requires Stripe keys. Configure those integrations before using those features.
+
+## API testing
+
+Import `postman/GymFit.postman_collection.json` into Postman. Set its `baseUrl` to `http://localhost:5000/api` and provide a token after logging in. The collection includes registration, login, protected profile, plan, subscription, routine, workout, and report requests.
+
+## Project layout
+
+- `backend/src/models`, `controllers`, `routes`, `middleware`, and `config`: API implementation
+- `frontend/src`: React application
+- `postman`: API request collection
+- `docs/images`: screenshots shown above

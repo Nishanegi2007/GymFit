@@ -1,5 +1,6 @@
 import Plan from '../models/Plan.js';
 import Subscription from '../models/Subscription.js';
+import User from '../models/User.js';
 
 export async function subscribe(req, res) {
   const plan = await Plan.findOne({ _id: req.body.planId, active: true });
@@ -37,7 +38,12 @@ export async function cancelSubscription(req, res) {
 }
 
 export async function listSubscriptions(req, res) {
-  const filter = req.auth.role === 'admin' ? {} : { member: req.auth.sub };
+  let filter;
+  if (req.auth.role === 'admin') filter = {};
+  else if (req.auth.role === 'trainer') {
+    const assignedMembers = await User.find({ role: 'member', trainer: req.auth.sub }).distinct('_id');
+    filter = { member: { $in: assignedMembers } };
+  } else filter = { member: req.auth.sub };
   res.json(await Subscription.find(filter).populate('plan member', 'name email role').sort({ createdAt: -1 }));
 }
 

@@ -88,3 +88,44 @@ select option{background:#1b231f;color:#eff2ed}
   .admin-dashboard-panels .directory-panel{grid-template-columns:1fr}
   .admin-dashboard-panels .directory-panel .directory-card{min-height:0}
 }
+.trainer-dashboard .section.panel{margin-top:20px}
+.trainer-overview .section-heading{align-items:center}
+.trainer-capacity{font:500 13px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:8px 12px}
+.trainer-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.trainer-stats .stat-card{border-radius:8px;min-height:135px}
+.trainer-stats .stat-card>span,.trainer-stats .stat-card>small{font-size:10px}
+.trainer-stats .stat-card>strong{font-size:32px;margin:13px 0 8px}
+.trainer-stats .stat-card>strong small{font-size:16px;color:var(--muted)}
+.trainer-roster .section-heading{align-items:center}
+.trainer-member-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:14px}
+.trainer-member-card{display:flex;flex-direction:column;gap:18px;padding:18px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);min-width:0}
+.trainer-member-head{display:flex;align-items:center;gap:13px;min-width:0}
+.trainer-member-head>img,.trainer-member-head>.avatar{width:48px;height:48px;flex:none;border-radius:50%;object-fit:cover}
+.trainer-member-head>div:last-child{min-width:0}
+.trainer-member-head h3{font:600 18px var(--display);margin:0 0 4px;overflow-wrap:anywhere}
+.trainer-member-head p{font-size:13px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+.trainer-member-details{display:grid;gap:10px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.trainer-member-details>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.trainer-member-details small{font:10px var(--mono);letter-spacing:.07em;color:var(--muted)}
+.trainer-member-details strong{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.trainer-member-card>.button{align-self:flex-start;margin-top:auto}
+.member-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.member-plan-card{display:flex;flex-direction:column;gap:14px;padding:17px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);min-width:0}
+.member-plan-card>div:first-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+.member-plan-card>div:first-child b{font:600 16px var(--display);overflow-wrap:anywhere}
+.member-plan-card>div:first-child small,.member-plan-dates{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.member-plan-info{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:12px;border-top:1px solid var(--line)}
+.member-plan-info>span{font:500 15px var(--display);overflow-wrap:anywhere}
+.subscription-status{flex:none;padding:5px 9px;border:1px solid var(--line);border-radius:20px;font-size:11px;color:var(--muted);text-transform:capitalize}
+.subscription-status.active{border-color:#687d45;color:var(--lime);background:#c2f36b12}
+.member-plan-dates{margin-top:auto}
+.subscription-roster-actions{display:flex;align-items:center;gap:12px}
+@media(max-width:720px){
+  .trainer-stats{grid-template-columns:1fr}
+  .trainer-stats .stat-card{min-height:0}
+  .trainer-member-grid{grid-template-columns:1fr}
+  .member-plan-grid{grid-template-columns:1fr}
+  .subscription-roster-actions{flex-wrap:wrap}
+  .trainer-roster .section-heading{align-items:flex-start;gap:10px;flex-direction:column}
+  .trainer-overview .section-heading{align-items:flex-start;gap:10px;flex-direction:column}
+}
